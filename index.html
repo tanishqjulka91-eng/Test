@@ -1,0 +1,1371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CoachPro Elite — Coach Management</title>
+<style>
+/* ================= Design tokens ================= */
+:root{
+  --bg:#f4f5f1; --surface:#fefefc; --surface-2:#edefe9; --well:#f7f8f4;
+  --ink:#171a18; --ink-2:#565c57; --muted:#878d87; --line:#e2e5de; --line-strong:#cfd4cc;
+  --accent:#1c7a4b; --accent-hover:#166540; --accent-ink:#ffffff; --accent-soft:rgba(28,122,75,.10);
+  --chart-1:#1c7a4b; --chart-2:#2a78d6;
+  --good:#0e8a0e; --good-soft:rgba(14,138,14,.12);
+  --warn:#a36c00; --warn-soft:rgba(250,178,25,.16);
+  --serious:#b4531f; --serious-soft:rgba(236,131,90,.16);
+  --crit:#c22f2f; --crit-soft:rgba(208,59,59,.12);
+  --shadow:0 1px 2px rgba(20,24,20,.05),0 4px 16px rgba(20,24,20,.06);
+  --shadow-lg:0 4px 12px rgba(20,24,20,.10),0 16px 48px rgba(20,24,20,.16);
+  --r:8px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0e100f; --surface:#171a18; --surface-2:#20241f; --well:#131614;
+    --ink:#eef1ec; --ink-2:#b4bbb2; --muted:#7f867f; --line:#262b26; --line-strong:#343a34;
+    --accent:#34a06c; --accent-hover:#3fb27a; --accent-ink:#0b130e; --accent-soft:rgba(52,160,108,.16);
+    --chart-1:#34a06c; --chart-2:#3987e5;
+    --good:#3dbb3d; --good-soft:rgba(61,187,61,.14);
+    --warn:#fab219; --warn-soft:rgba(250,178,25,.14);
+    --serious:#ec835a; --serious-soft:rgba(236,131,90,.14);
+    --crit:#e05252; --crit-soft:rgba(224,82,82,.14);
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25);
+    --shadow-lg:0 4px 12px rgba(0,0,0,.4),0 16px 48px rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e100f; --surface:#171a18; --surface-2:#20241f; --well:#131614;
+  --ink:#eef1ec; --ink-2:#b4bbb2; --muted:#7f867f; --line:#262b26; --line-strong:#343a34;
+  --accent:#34a06c; --accent-hover:#3fb27a; --accent-ink:#0b130e; --accent-soft:rgba(52,160,108,.16);
+  --chart-1:#34a06c; --chart-2:#3987e5;
+  --good:#3dbb3d; --good-soft:rgba(61,187,61,.14);
+  --warn:#fab219; --warn-soft:rgba(250,178,25,.14);
+  --serious:#ec835a; --serious-soft:rgba(236,131,90,.14);
+  --crit:#e05252; --crit-soft:rgba(224,82,82,.14);
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25);
+  --shadow-lg:0 4px 12px rgba(0,0,0,.4),0 16px 48px rgba(0,0,0,.5);
+}
+:root[data-theme="light"]{
+  --bg:#f4f5f1; --surface:#fefefc; --surface-2:#edefe9; --well:#f7f8f4;
+  --ink:#171a18; --ink-2:#565c57; --muted:#878d87; --line:#e2e5de; --line-strong:#cfd4cc;
+  --accent:#1c7a4b; --accent-hover:#166540; --accent-ink:#ffffff; --accent-soft:rgba(28,122,75,.10);
+  --chart-1:#1c7a4b; --chart-2:#2a78d6;
+  --good:#0e8a0e; --good-soft:rgba(14,138,14,.12);
+  --warn:#a36c00; --warn-soft:rgba(250,178,25,.16);
+  --serious:#b4531f; --serious-soft:rgba(236,131,90,.16);
+  --crit:#c22f2f; --crit-soft:rgba(208,59,59,.12);
+  --shadow:0 1px 2px rgba(20,24,20,.05),0 4px 16px rgba(20,24,20,.06);
+  --shadow-lg:0 4px 12px rgba(20,24,20,.10),0 16px 48px rgba(20,24,20,.16);
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:14px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input,select,textarea{font:inherit;color:var(--ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ================= Shell ================= */
+.shell{display:grid;grid-template-columns:228px 1fr;min-height:100vh}
+.sidebar{
+  border-right:1px solid var(--line); background:var(--surface);
+  padding:20px 12px; display:flex; flex-direction:column; gap:4px;
+  position:sticky; top:0; height:100vh; overflow-y:auto;
+}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 10px 18px}
+.brand-mark{width:34px;height:34px;border-radius:9px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none}
+.brand-name{font-weight:700;letter-spacing:-.01em;font-size:15px}
+.brand-sub{font-size:11px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.nav-label{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);padding:14px 10px 6px;font-weight:600}
+.nav-item{
+  display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:7px;
+  color:var(--ink-2);width:100%;text-align:left;transition:background .12s,color .12s;
+}
+.nav-item svg{flex:none;opacity:.75}
+.nav-item:hover{background:var(--surface-2);color:var(--ink)}
+.nav-item.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nav-item.active svg{opacity:1}
+.nav-badge{margin-left:auto;background:var(--warn-soft);color:var(--warn);font-size:11px;font-weight:700;padding:0 7px;border-radius:99px;line-height:18px}
+.sidebar-foot{margin-top:auto;padding:12px 10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.sidebar-foot b{color:var(--ink-2);font-weight:600;display:block}
+
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{
+  display:flex;align-items:center;gap:14px;padding:14px 28px;
+  border-bottom:1px solid var(--line);background:var(--surface);
+  position:sticky;top:0;z-index:20;
+}
+.menu-btn{display:none}
+.search{
+  flex:1;max-width:420px;display:flex;align-items:center;gap:8px;
+  background:var(--well);border:1px solid var(--line);border-radius:8px;padding:7px 12px;color:var(--muted);
+}
+.search input{border:0;background:none;outline:none;flex:1;min-width:0}
+.search input::placeholder{color:var(--muted)}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.icon-btn{
+  width:34px;height:34px;border-radius:8px;display:grid;place-items:center;
+  color:var(--ink-2);border:1px solid var(--line);background:var(--surface);
+  transition:background .12s;
+}
+.icon-btn:hover{background:var(--surface-2)}
+.coach-chip{display:flex;align-items:center;gap:9px;padding:4px 10px 4px 4px;border:1px solid var(--line);border-radius:99px}
+.avatar{width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.coach-chip small{color:var(--muted);display:block;font-size:10.5px;line-height:1.1}
+.coach-chip b{font-size:12.5px;line-height:1.2}
+
+.view{padding:26px 28px 60px;max-width:1240px;width:100%;margin:0 auto}
+.page-head{display:flex;align-items:flex-end;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+.page-head h1{font-size:22px;margin:0;letter-spacing:-.015em}
+.page-head p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.page-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+
+/* ================= Components ================= */
+.btn{
+  display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:8px;
+  font-weight:600;font-size:13px;border:1px solid var(--line-strong);background:var(--surface);
+  color:var(--ink);transition:background .12s;white-space:nowrap;
+}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn.danger{color:var(--crit);border-color:var(--crit)}
+.btn.danger:hover{background:var(--crit-soft)}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:6px}
+.btn.ghost{border-color:transparent;color:var(--ink-2)}
+.btn.ghost:hover{background:var(--surface-2);color:var(--ink)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:center;gap:10px;padding:16px 18px 0}
+.card-head h3{margin:0;font-size:14px;font-weight:650}
+.card-head .hint{color:var(--muted);font-size:12px}
+.card-head .right{margin-left:auto;display:flex;gap:6px;align-items:center}
+.card-body{padding:16px 18px 18px}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:20px}
+.kpi{padding:16px 18px}
+.kpi .label{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:7px}
+.kpi .value{font-size:26px;font-weight:700;letter-spacing:-.02em;margin-top:6px;line-height:1.1}
+.kpi .delta{font-size:12px;margin-top:5px;display:flex;align-items:center;gap:5px;color:var(--muted)}
+.kpi .delta.up{color:var(--good)} .kpi .delta.down{color:var(--crit)}
+
+.grid-2{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;align-items:start}
+.stack{display:grid;gap:16px}
+
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.good{background:var(--good-soft);color:var(--good)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.serious{background:var(--serious-soft);color:var(--serious)}
+.pill.crit{background:var(--crit-soft);color:var(--crit)}
+.pill.neutral{background:var(--surface-2);color:var(--ink-2)}
+
+table.data{width:100%;border-collapse:collapse;font-size:13px}
+table.data th{
+  text-align:left;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+  font-weight:600;padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap;
+}
+table.data td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.data tr:last-child td{border-bottom:0}
+table.data tbody tr{transition:background .1s}
+table.data tbody tr.click{cursor:pointer}
+table.data tbody tr.click:hover{background:var(--well)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+td.num,th.num{text-align:right}
+.t-muted{color:var(--muted)} .t-2{color:var(--ink-2)}
+.name-cell{display:flex;align-items:center;gap:10px;font-weight:600}
+.table-wrap{overflow-x:auto}
+
+.progress{height:5px;border-radius:99px;background:var(--surface-2);overflow:hidden;min-width:70px}
+.progress i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+.progress.warn i{background:var(--warn)} .progress.crit i{background:var(--crit)}
+
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.toolbar .spacer{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:8px;overflow:hidden}
+.seg button{padding:6px 12px;font-size:12.5px;font-weight:600;color:var(--ink-2);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent-soft);color:var(--accent)}
+select.ctl,input.ctl{
+  background:var(--surface);border:1px solid var(--line-strong);border-radius:8px;
+  padding:7px 10px;font-size:13px;outline:none;
+}
+select.ctl:focus,input.ctl:focus{border-color:var(--accent)}
+
+.empty{padding:40px 20px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--ink-2);margin-bottom:4px;font-size:14px}
+
+/* lists */
+.row-list{display:flex;flex-direction:column}
+.row-item{display:flex;align-items:center;gap:12px;padding:11px 18px;border-bottom:1px solid var(--line)}
+.row-item:last-child{border-bottom:0}
+.row-item .grow{flex:1;min-width:0}
+.row-item .title{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-item .sub{font-size:12px;color:var(--muted)}
+.time-chip{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;background:var(--surface-2);border-radius:6px;padding:5px 8px;color:var(--ink-2);flex:none;min-width:58px;text-align:center}
+
+/* packages */
+.pkg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.pkg{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.pkg .top{display:flex;align-items:flex-start;gap:10px}
+.pkg h4{margin:0;font-size:14px}
+.pkg .who{font-size:12px;color:var(--muted)}
+.pkg .meta{display:flex;gap:14px;font-size:12px;color:var(--ink-2);flex-wrap:wrap}
+.pkg .meta b{font-variant-numeric:tabular-nums}
+.pkg .foot{display:flex;gap:6px;margin-top:2px}
+
+/* charts */
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto}
+.chart .tip{
+  position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);
+  font-size:12px;padding:6px 9px;border-radius:6px;white-space:nowrap;z-index:5;
+  transform:translate(-50%,calc(-100% - 10px));opacity:0;transition:opacity .1s;
+}
+.chart .tip b{font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--ink-2);padding:0 0 4px}
+.legend i{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:6px;vertical-align:-1px}
+
+/* drawer */
+.drawer-wrap{position:fixed;inset:0;z-index:60;display:none}
+.drawer-wrap.open{display:block}
+.drawer-wrap .scrim{position:absolute;inset:0;background:rgba(10,14,11,.45)}
+.drawer{
+  position:absolute;top:0;right:0;bottom:0;width:min(440px,94vw);background:var(--surface);
+  border-left:1px solid var(--line);box-shadow:var(--shadow-lg);overflow-y:auto;
+  animation:slide .18s ease;
+}
+@keyframes slide{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+.drawer-head{display:flex;align-items:center;gap:12px;padding:20px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:2}
+.drawer-body{padding:20px 22px;display:grid;gap:20px}
+.drawer h2{margin:0;font-size:17px}
+.mini-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mini-stat{background:var(--well);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.mini-stat .v{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.mini-stat .l{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;font-size:13px}
+.kv dt{color:var(--muted)} .kv dd{margin:0}
+.sec-label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:0 0 8px}
+
+/* modal */
+.modal-wrap{position:fixed;inset:0;z-index:70;display:none;place-items:center;padding:20px}
+.modal-wrap.open{display:grid}
+.modal-wrap .scrim{position:absolute;inset:0;background:rgba(10,14,11,.5)}
+.modal{
+  position:relative;background:var(--surface);border:1px solid var(--line);border-radius:12px;
+  width:min(520px,100%);max-height:88vh;overflow-y:auto;box-shadow:var(--shadow-lg);
+  animation:pop .16s ease;
+}
+@keyframes pop{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.modal-head{display:flex;align-items:center;padding:18px 22px 0}
+.modal-head h2{margin:0;font-size:16px}
+.modal-head .icon-btn{margin-left:auto}
+.modal form{padding:18px 22px 22px;display:grid;gap:14px}
+.field{display:grid;gap:5px}
+.field label{font-size:12px;font-weight:600;color:var(--ink-2)}
+.field input,.field select,.field textarea{
+  background:var(--well);border:1px solid var(--line-strong);border-radius:8px;padding:9px 11px;outline:none;width:100%;
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);background:var(--surface)}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-foot{display:flex;justify-content:flex-end;gap:8px;padding-top:4px}
+
+/* toast */
+.toasts{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast{
+  background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:13px;font-weight:600;
+  box-shadow:var(--shadow-lg);animation:pop .15s ease;display:flex;gap:8px;align-items:center;
+}
+.toast.err{background:var(--crit);color:#fff}
+
+/* responsive */
+@media (max-width: 920px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:fixed;z-index:80;width:250px;transform:translateX(-100%);transition:transform .18s ease;height:100vh}
+  .sidebar.open{transform:none;box-shadow:var(--shadow-lg)}
+  .menu-btn{display:grid}
+  .grid-2{grid-template-columns:1fr}
+  .view{padding:20px 16px 60px}
+  .topbar{padding:12px 16px}
+  .coach-chip small{display:none}
+}
+.scrim-mobile{position:fixed;inset:0;background:rgba(10,14,11,.4);z-index:75;display:none}
+.scrim-mobile.show{display:block}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toasts" id="toasts"></div>
+<script>
+'use strict';
+/* ============================================================
+   CoachPro Elite v2 — single-file coach management platform
+   Data persists in localStorage; demo data can be reset from
+   Settings. No external network calls.
+   ============================================================ */
+const LS_KEY = 'coachpro-elite-v2';
+const DAY = 864e5;
+const $  = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => 'id' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+
+/* ---------- date helpers ---------- */
+const todayISO = () => iso(new Date());
+function iso(d){ const x = new Date(d); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
+function addDays(dISO, n){ const d = new Date(dISO+'T12:00'); d.setDate(d.getDate()+n); return iso(d); }
+function daysBetween(a, b){ return Math.round((new Date(b+'T12:00') - new Date(a+'T12:00'))/DAY); }
+const fmtDate = d => new Date(d+'T12:00').toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'});
+const fmtDay  = d => new Date(d+'T12:00').toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short'});
+const monthKey = d => d.slice(0,7);
+const monthName = k => new Date(k+'-15T12:00').toLocaleDateString('en-IN', {month:'short', year:'2-digit'});
+const monthFull = k => new Date(k+'-15T12:00').toLocaleDateString('en-IN', {month:'long', year:'numeric'});
+
+/* ---------- icons (inline SVG, no CDN) ---------- */
+const I = (d, size=16) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ic = {
+  dash:   d=>I('<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',d),
+  users:  d=>I('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 14.5c2.2.4 3.6 1.8 4 4"/>',d),
+  cal:    d=>I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',d),
+  pkg:    d=>I('<path d="M21 8.5v8a1.8 1.8 0 0 1-1 1.6l-7 3.6a2 2 0 0 1-2 0l-7-3.6a1.8 1.8 0 0 1-1-1.6v-8a1.8 1.8 0 0 1 1-1.6l7-3.6a2 2 0 0 1 2 0l7 3.6a1.8 1.8 0 0 1 1 1.6Z"/><path d="M3.3 7.3 12 11.7l8.7-4.4M12 21.5V11.7"/>',d),
+  check:  d=>I('<path d="M20 6 9 17l-5-5"/>',d),
+  clipb:  d=>I('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4a2 2 0 0 1 6 0"/><path d="m8.5 13 2.5 2.5 4.5-4.5"/>',d),
+  rupee:  d=>I('<path d="M6 4h12M6 8.5h12M6 4c6 0 8 2 8 4.5S12 13 8 13H6l7 8"/>',d),
+  chart:  d=>I('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',d),
+  gear:   d=>I('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.7l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.7-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.7.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.7 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.7.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.7-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.7v.1a1.6 1.6 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.2a1.6 1.6 0 0 0-1.5 1Z"/>',d),
+  plus:   d=>I('<path d="M12 5v14M5 12h14"/>',d),
+  search: d=>I('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',d),
+  sun:    d=>I('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',d),
+  moon:   d=>I('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>',d),
+  x:      d=>I('<path d="M18 6 6 18M6 6l12 12"/>',d),
+  edit:   d=>I('<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',d),
+  trash:  d=>I('<path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',d),
+  clock:  d=>I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',d),
+  down:   d=>I('<path d="M12 3v13M6 11l6 6 6-6M4 21h16"/>',d),
+  up:     d=>I('<path d="M12 21V8M6 13l6-6 6 6M4 3h16"/>',d),
+  alert:  d=>I('<path d="M12 3 2.5 19.5a1 1 0 0 0 .9 1.5h17.2a1 1 0 0 0 .9-1.5Z"/><path d="M12 9.5v4.5M12 17.5h.01"/>',d),
+  menu:   d=>I('<path d="M4 6h16M4 12h16M4 18h16"/>',d),
+  golf:   d=>I('<path d="M12 2v13"/><path d="M12 2l7 3.5L12 9"/><circle cx="12" cy="19" r="3"/>',d),
+  arrR:   d=>I('<path d="M5 12h14M13 6l6 6-6 6"/>',d),
+  phone:  d=>I('<path d="M5 3h4l2 5-2.5 1.5a12 12 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2Z"/>',d),
+  mail:   d=>I('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',d),
+};
+
+/* ============================================================
+   Demo data (deterministic, generated relative to today)
+   ============================================================ */
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+
+function seedDB(){
+  const rnd = mulberry32(20260710);
+  const pick = arr => arr[Math.floor(rnd()*arr.length)];
+  const T = todayISO();
+
+  const roster = [
+    ['Aarav Sharma','Junior Golf Program','Beginner','aarav.s@example.com','+91 98301 22011'],
+    ['Priya Nair','Adult Coaching','Intermediate','priya.nair@example.com','+91 99450 87234'],
+    ['Rohan Mehta','Academy Programs','Advanced','rohan.m@example.com','+91 98220 45671'],
+    ['Sanya Kapoor','Junior Golf Program','Beginner','sanya.k@example.com','+91 97112 33455'],
+    ['Vikram Reddy','Adult Coaching','Advanced','vikram.r@example.com','+91 99887 66554'],
+    ['Meera Iyer','Adult Coaching','Intermediate','meera.iyer@example.com','+91 98455 12309'],
+    ['Kabir Singh','Academy Programs','Intermediate','kabir.s@example.com','+91 97654 98123'],
+    ['Ananya Das','Junior Golf Program','Beginner','ananya.d@example.com','+91 99012 76543'],
+    ['Arjun Malhotra','Academy Programs','Advanced','arjun.m@example.com','+91 98123 45098'],
+    ['Divya Menon','Adult Coaching','Beginner','divya.m@example.com','+91 97890 23411'],
+    ['Ishaan Verma','Junior Golf Program','Intermediate','ishaan.v@example.com','+91 96543 21870'],
+    ['Natasha Rao','Adult Coaching','Intermediate','natasha.r@example.com','+91 99321 55667'],
+  ];
+  const students = roster.map((r,i)=>({
+    id:'stu'+i, name:r[0], program:r[1], level:r[2], email:r[3], phone:r[4],
+    joined: addDays(T, -Math.floor(40+rnd()*300)), status:'Active',
+    notes: pick(['Working on swing tempo.','Strong short game; focus on driving distance.','Needs putting drills.','Great progress on course strategy.','']),
+  }));
+  students[10].status='Inactive';
+
+  const pkgDefs = [
+    ['Starter · 8 Sessions', 8, 12000, 60],
+    ['Standard · 12 Sessions', 12, 16800, 90],
+    ['Elite · 20 Sessions', 20, 26000, 120],
+    ['Junior Term · 10 Sessions', 10, 9500, 75],
+  ];
+  const packages = []; const payments = []; const sessions = [];
+  const types = ['Individual','Individual','Individual','Group Class','Course Lesson'];
+  const locations = ['Driving Range','Putting Green','Short Game Area','Course · Front 9','Indoor Studio'];
+  const times = ['07:00','08:00','09:30','11:00','15:00','16:30','17:30'];
+  const methods = ['UPI','Card','Bank Transfer','Cash'];
+
+  // shared generator: package + purchase payment + sessions across its window
+  function makePackage(stu, def, start, endOverride){
+    const end = endOverride || addDays(start, def[3]);
+    const p = { id:uid(), studentId:stu.id, name:def[0], total:def[1], price:def[2],
+                start, end, extensions:[] };
+    packages.push(p);
+    payments.push({ id:uid(), studentId:stu.id, packageId:p.id, amount:def[2],
+                    method:pick(methods), date:start, note:def[0] });
+    let d = start, used = 0;
+    while (daysBetween(d, end) > 0 && used < def[1]){
+      d = addDays(d, 4 + Math.floor(rnd()*4));
+      if (daysBetween(d, end) <= 0) break;
+      const past = d < T;
+      const r = rnd();
+      const status = !past ? 'Booked' : (r < .84 ? 'Completed' : r < .93 ? 'No-show' : 'Cancelled');
+      sessions.push({ id:uid(), studentId:stu.id, packageId:p.id, date:d, time:pick(times),
+                      duration: pick([45,60,60,90]), type:pick(types), location:pick(locations),
+                      status, notes:'' });
+      if (status==='Completed' || status==='No-show') used++;
+    }
+    return p;
+  }
+
+  students.forEach(s=>{
+    let cursor = s.joined;
+    const rounds = 1 + Math.floor(rnd()*2.2);
+    for(let k=0;k<rounds;k++){
+      if (new Date(cursor+'T12:00') > new Date(T+'T12:00')) break;
+      const p = makePackage(s, pick(pkgDefs), cursor);
+      cursor = addDays(p.end, Math.floor(rnd()*20));
+    }
+  });
+
+  // keep every recent month commercially alive: top up purchases so no month
+  // in the trend window reads as zero revenue
+  const now = new Date();
+  const activeRoster = students.filter(x=>x.status==='Active');
+  for(let i=7;i>=0;i--){
+    const mk = iso(new Date(now.getFullYear(), now.getMonth()-i, 15)).slice(0,7);
+    let rev = payments.filter(p=>p.date.slice(0,7)===mk).reduce((a,p)=>a+p.amount,0);
+    let guard = 0;
+    while (rev < 26000 && guard++ < 6){
+      let start = mk + '-' + String(2 + Math.floor(rnd()*22)).padStart(2,'0');
+      if (start > T) start = addDays(T, -Math.floor(rnd()*6));
+      const p = makePackage(pick(activeRoster), pick(pkgDefs), start);
+      rev += p.price;
+    }
+  }
+
+  // guarantee a couple of packages expiring within the 14-day alert window
+  [[6,3],[11,6]].forEach(([daysLeft, si])=>{
+    const end = addDays(T, daysLeft), start = addDays(end, -90);
+    const p = makePackage(students[si], pkgDefs[2], start, end);
+    // trim usage so sessions remain on the expiring package
+    let used = 0;
+    for (const x of sessions){
+      if (x.packageId !== p.id) continue;
+      if (x.status==='Completed' || x.status==='No-show'){
+        used++;
+        if (used > 12){ x.status = 'Cancelled'; }
+      }
+    }
+  });
+
+  // a few sessions today & upcoming for active students
+  const active = students.filter(s=>s.status==='Active');
+  for (let i=0;i<6;i++){
+    const s = active[Math.floor(rnd()*active.length)];
+    sessions.push({ id:uid(), studentId:s.id, packageId:(packages.findLast(p=>p.studentId===s.id)||{}).id||null,
+      date: addDays(T, i===0||i===1 ? 0 : Math.floor(rnd()*10)+1), time: times[(i*2+1)%times.length],
+      duration: 60, type: pick(types), location: pick(locations), status:'Booked', notes:'' });
+  }
+
+  return {
+    version: 2,
+    settings: { coachName:'Sarah Fernandes', role:'Head Coach', clubName:'East Point Golf Club',
+                currency:'₹', commission:30 },
+    students, packages, sessions, payments,
+  };
+}
+
+/* ============================================================
+   Store
+   ============================================================ */
+let db;
+function loadDB(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw){ db = JSON.parse(raw); if (db && db.version === 2) return; }
+  }catch(e){ /* corrupted storage falls through to reseed */ }
+  db = seedDB(); saveDB();
+}
+function saveDB(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(db)); }catch(e){} }
+const student = id => db.students.find(s=>s.id===id);
+const money = n => db.settings.currency + Math.round(n).toLocaleString('en-IN');
+
+/* ---------- derived ---------- */
+function pkgUsed(p){ return db.sessions.filter(x=>x.packageId===p.id && (x.status==='Completed'||x.status==='No-show')).length; }
+function pkgEnd(p){ return p.extensions.reduce((e,x)=>addDays(e,x.days), p.end); }
+function pkgStatus(p){
+  const T = todayISO(); const end = pkgEnd(p);
+  if (pkgUsed(p) >= p.total) return 'Completed';
+  if (daysBetween(end, T) > 0) return 'Expired';
+  if (daysBetween(T, end) <= 14) return 'Expiring';
+  return 'Active';
+}
+function studentAttendance(id){
+  const done = db.sessions.filter(x=>x.studentId===id && (x.status==='Completed'||x.status==='No-show'));
+  if (!done.length) return null;
+  return Math.round(100 * done.filter(x=>x.status==='Completed').length / done.length);
+}
+function monthRevenue(key){ return db.payments.filter(p=>monthKey(p.date)===key).reduce((a,p)=>a+p.amount,0); }
+function lastMonths(n){
+  const out=[]; const d=new Date();
+  for(let i=n-1;i>=0;i--){ const x=new Date(d.getFullYear(), d.getMonth()-i, 15); out.push(iso(x).slice(0,7)); }
+  return out;
+}
+function expiringPkgs(){ return db.packages.filter(p=>pkgStatus(p)==='Expiring'); }
+
+/* ============================================================
+   App state & shell
+   ============================================================ */
+const state = { page:'dashboard', search:'', sesFilter:{range:'week',status:'all',type:'all'},
+                stuFilter:{q:'',program:'all',level:'all'}, payMonth:null, reportMonth:null };
+
+const NAV = [
+  ['dashboard','Dashboard', ic.dash],
+  ['students','Students', ic.users],
+  ['sessions','Sessions', ic.cal],
+  ['packages','Packages', ic.pkg],
+  ['attendance','Attendance', ic.clipb],
+  ['payments','Payments', ic.rupee],
+  ['reports','Reports', ic.chart],
+  ['settings','Settings', ic.gear],
+];
+
+function themePref(){ return localStorage.getItem('coachpro-theme') || ''; }
+function applyTheme(t){
+  if (t) document.documentElement.setAttribute('data-theme', t);
+  else document.documentElement.removeAttribute('data-theme');
+  if (t) localStorage.setItem('coachpro-theme', t); else localStorage.removeItem('coachpro-theme');
+  const b = $('#themeBtn'); if (b) b.innerHTML = curDark() ? ic.sun() : ic.moon();
+}
+function curDark(){
+  const t = document.documentElement.getAttribute('data-theme');
+  if (t) return t==='dark';
+  return matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
+function shell(){
+  const exp = expiringPkgs().length;
+  $('#app').innerHTML = `
+  <div class="scrim-mobile" id="mScrim"></div>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">${ic.golf(18)}</div>
+        <div><div class="brand-name">CoachPro Elite</div><div class="brand-sub">${esc(db.settings.clubName)}</div></div>
+      </div>
+      <div class="nav-label">Manage</div>
+      ${NAV.slice(0,6).map(n=>navBtn(n,exp)).join('')}
+      <div class="nav-label">Insight</div>
+      ${NAV.slice(6).map(n=>navBtn(n,exp)).join('')}
+      <div class="sidebar-foot"><b>${esc(db.settings.coachName)}</b>${esc(db.settings.role)} · v2.0</div>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu">${ic.menu()}</button>
+        <div class="search">${ic.search()}<input id="globalSearch" placeholder="Search students… " value="${esc(state.stuFilter.q)}" aria-label="Search students"/></div>
+        <div class="topbar-right">
+          <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">${curDark()?ic.sun():ic.moon()}</button>
+          <div class="coach-chip"><span class="avatar">${initials(db.settings.coachName)}</span>
+            <span><b>${esc(db.settings.coachName)}</b><small>${esc(db.settings.role)}</small></span></div>
+        </div>
+      </header>
+      <main class="view" id="view"></main>
+    </div>
+  </div>`;
+  $('#themeBtn').onclick = () => applyTheme(curDark() ? 'light' : 'dark');
+  $('#menuBtn').onclick = () => { $('#sidebar').classList.add('open'); $('#mScrim').classList.add('show'); };
+  $('#mScrim').onclick = () => closeMobileNav();
+  $('#globalSearch').addEventListener('input', e => {
+    state.stuFilter.q = e.target.value;
+    if (state.page !== 'students'){ state.page='students'; shell(); $('#globalSearch').focus(); const v=$('#globalSearch'); v.setSelectionRange(v.value.length,v.value.length); }
+    else renderPage();
+  });
+  renderPage();
+}
+function navBtn([id,label,icon], exp){
+  return `<button class="nav-item ${state.page===id?'active':''}" data-nav="${id}">
+    ${icon()} ${label}${id==='packages'&&exp?`<span class="nav-badge">${exp}</span>`:''}</button>`;
+}
+function closeMobileNav(){ $('#sidebar').classList.remove('open'); $('#mScrim').classList.remove('show'); }
+function initials(n){ return n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase(); }
+
+document.addEventListener('click', e=>{
+  const nav = e.target.closest('[data-nav]');
+  if (nav){ state.page = nav.dataset.nav; closeMobileNav(); shell(); }
+});
+
+function renderPage(){
+  const v = $('#view');
+  ({dashboard:pDashboard, students:pStudents, sessions:pSessions, packages:pPackages,
+    attendance:pAttendance, payments:pPayments, reports:pReports, settings:pSettings}[state.page])(v);
+  $$('.nav-item').forEach(b=>b.classList.toggle('active', b.dataset.nav===state.page));
+}
+function rerender(){ shell(); }
+
+/* ============================================================
+   Charts (hand-rolled SVG, hover tooltips)
+   ============================================================ */
+function areaChart(el, {labels, values, fmt=v=>v, color='var(--chart-1)'}){
+  const W=620,H=210,P={t:14,r:14,b:26,l:44};
+  const max = Math.max(...values,1)*1.15;
+  const iw=W-P.l-P.r, ih=H-P.t-P.b;
+  const X=i=>P.l+iw*(values.length===1?.5:i/(values.length-1));
+  const Y=v=>P.t+ih*(1-v/max);
+  const pts=values.map((v,i)=>[X(i),Y(v)]);
+  const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+  const area=line+`L${pts[pts.length-1][0].toFixed(1)} ${P.t+ih}L${pts[0][0].toFixed(1)} ${P.t+ih}Z`;
+  const gridN=4;
+  let g='';
+  for(let i=0;i<=gridN;i++){
+    const y=P.t+ih*i/gridN; const val=max*(1-i/gridN);
+    g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1"/>
+        <text x="${P.l-8}" y="${y+4}" text-anchor="end" font-size="10" fill="var(--muted)" style="font-variant-numeric:tabular-nums">${shortNum(val)}</text>`;
+  }
+  const lastP = pts[pts.length-1];
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Trend chart">
+    ${g}
+    <path d="${area}" fill="${color}" opacity=".10"/>
+    <path d="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${pts.map(((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${color}" opacity="0" data-dot="${i}"/>`)).join('')}
+    <circle cx="${lastP[0]}" cy="${lastP[1]}" r="4" fill="${color}" stroke="var(--surface)" stroke-width="2"/>
+    <line id="xhair" y1="${P.t}" y2="${P.t+ih}" stroke="var(--line-strong)" stroke-width="1" opacity="0"/>
+    ${labels.map((l,i)=>`<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(l)}</text>`).join('')}
+    <rect x="${P.l}" y="${P.t}" width="${iw}" height="${ih}" fill="transparent" id="hitbox"/>
+  </svg><div class="tip"></div>`;
+  const svg=el.querySelector('svg'), tip=el.querySelector('.tip'), xh=el.querySelector('#xhair');
+  const dots=$$('[data-dot]',svg);
+  svg.addEventListener('mousemove',ev=>{
+    const r=svg.getBoundingClientRect();
+    const mx=(ev.clientX-r.left)*(W/r.width);
+    let best=0,bd=1e9; pts.forEach((p,i)=>{const d=Math.abs(p[0]-mx); if(d<bd){bd=d;best=i;}});
+    const p=pts[best];
+    xh.setAttribute('x1',p[0]); xh.setAttribute('x2',p[0]); xh.setAttribute('opacity','1');
+    dots.forEach((d,i)=>d.setAttribute('opacity',i===best?'1':'0'));
+    tip.innerHTML=`${esc(labels[best])} · <b>${fmt(values[best])}</b>`;
+    tip.style.left=(p[0]/W*100)+'%'; tip.style.top=(p[1]/H*100)+'%'; tip.style.opacity='1';
+  });
+  svg.addEventListener('mouseleave',()=>{ tip.style.opacity='0'; xh.setAttribute('opacity','0'); dots.forEach(d=>d.setAttribute('opacity','0')); });
+}
+function barChart(el, {labels, values, fmt=v=>v, color='var(--chart-2)'}){
+  const W=620,H=210,P={t:14,r:14,b:26,l:34};
+  const max=Math.max(...values,1)*1.15;
+  const iw=W-P.l-P.r, ih=H-P.t-P.b;
+  const bw=Math.min(30, iw/values.length*.55);
+  const X=i=>P.l+iw*(i+.5)/values.length;
+  let g='';
+  for(let i=0;i<=4;i++){
+    const y=P.t+ih*i/4;
+    g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1"/>
+        <text x="${P.l-8}" y="${y+4}" text-anchor="end" font-size="10" fill="var(--muted)">${shortNum(max*(1-i/4))}</text>`;
+  }
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bar chart">${g}
+    ${values.map((v,i)=>{
+      const h=Math.max(2, ih*v/max), y=P.t+ih-h;
+      return `<rect data-bar="${i}" x="${(X(i)-bw/2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${color}"/>
+              <rect data-hit="${i}" x="${(X(i)-iw/values.length/2).toFixed(1)}" y="${P.t}" width="${(iw/values.length).toFixed(1)}" height="${ih}" fill="transparent"/>`;
+    }).join('')}
+    ${labels.map((l,i)=>`<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(l)}</text>`).join('')}
+  </svg><div class="tip"></div>`;
+  const svg=el.querySelector('svg'), tip=el.querySelector('.tip');
+  $$('[data-hit]',svg).forEach(hit=>{
+    const i=+hit.dataset.hit;
+    hit.addEventListener('mouseenter',()=>{
+      const bar=svg.querySelector(`[data-bar="${i}"]`);
+      tip.innerHTML=`${esc(labels[i])} · <b>${fmt(values[i])}</b>`;
+      tip.style.left=((+bar.getAttribute('x')+bw/2)/W*100)+'%';
+      tip.style.top=(+bar.getAttribute('y')/H*100)+'%'; tip.style.opacity='1';
+      bar.style.opacity='.8';
+    });
+    hit.addEventListener('mouseleave',()=>{ tip.style.opacity='0'; svg.querySelector(`[data-bar="${i}"]`).style.opacity='1'; });
+  });
+}
+function shortNum(v){ if(v>=1e5) return (v/1e5).toFixed(1).replace(/\.0$/,'')+'L'; if(v>=1e3) return (v/1e3).toFixed(1).replace(/\.0$/,'')+'k'; return Math.round(v); }
+
+/* ============================================================
+   Pages
+   ============================================================ */
+function statusPill(s){
+  const map={Active:'good',Completed:'good',Booked:'neutral',Expiring:'warn','No-show':'serious',
+             Expired:'crit',Cancelled:'crit',Inactive:'neutral',Present:'good',Absent:'crit'};
+  return `<span class="pill ${map[s]||'neutral'}">${esc(s)}</span>`;
+}
+
+/* ---------- Dashboard ---------- */
+function pDashboard(v){
+  const T=todayISO(), months=lastMonths(8);
+  const thisM=monthRevenue(months[7]), lastM=monthRevenue(months[6]);
+  const delta=lastM? Math.round((thisM-lastM)/lastM*100):null;
+  const activeStu=db.students.filter(s=>s.status==='Active').length;
+  const mSes=db.sessions.filter(s=>monthKey(s.date)===months[7]);
+  const doneM=mSes.filter(s=>s.status==='Completed').length;
+  const att=(()=>{const d=db.sessions.filter(s=>(s.status==='Completed'||s.status==='No-show')&&monthKey(s.date)===months[7]);
+    return d.length?Math.round(100*d.filter(s=>s.status==='Completed').length/d.length):null;})();
+  const exp=expiringPkgs();
+  const todaySes=db.sessions.filter(s=>s.date===T&&s.status!=='Cancelled').sort((a,b)=>a.time<b.time?-1:1);
+  const upcoming=db.sessions.filter(s=>s.status==='Booked'&&daysBetween(T,s.date)>0&&daysBetween(T,s.date)<=7)
+    .sort((a,b)=>(a.date+a.time)<(b.date+b.time)?-1:1).slice(0,5);
+  const recentPay=[...db.payments].sort((a,b)=>a.date<b.date?1:-1).slice(0,5);
+  const hour=new Date().getHours(), greet=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';
+
+  v.innerHTML=`
+  <div class="page-head">
+    <div><h1>${greet}, ${esc(db.settings.coachName.split(' ')[0])}</h1>
+    <p>${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} · ${esc(db.settings.clubName)}</p></div>
+    <div class="page-actions">
+      <button class="btn" data-act="add-student">${ic.plus(14)} Student</button>
+      <button class="btn primary" data-act="add-session">${ic.plus(14)} Session</button>
+    </div>
+  </div>
+  <div class="kpis">
+    <div class="card kpi"><div class="label">${ic.rupee(13)} Revenue · ${monthName(months[7])}</div>
+      <div class="value">${money(thisM)}</div>
+      ${delta==null?'<div class="delta">no prior data</div>':`<div class="delta ${delta>=0?'up':'down'}">${delta>=0?'▲':'▼'} ${Math.abs(delta)}% vs ${monthName(months[6])}</div>`}</div>
+    <div class="card kpi"><div class="label">${ic.users(13)} Active students</div>
+      <div class="value">${activeStu}</div><div class="delta">${db.students.length} total on roster</div></div>
+    <div class="card kpi"><div class="label">${ic.cal(13)} Sessions this month</div>
+      <div class="value">${doneM}<span class="t-muted" style="font-size:15px;font-weight:600"> / ${mSes.length}</span></div>
+      <div class="delta">completed / scheduled</div></div>
+    <div class="card kpi"><div class="label">${ic.clipb(13)} Attendance</div>
+      <div class="value">${att==null?'—':att+'%'}</div><div class="delta">completed vs no-show</div></div>
+    <div class="card kpi"><div class="label">${ic.alert(13)} Expiring packages</div>
+      <div class="value" style="color:${exp.length?'var(--warn)':'inherit'}">${exp.length}</div>
+      <div class="delta">within 14 days</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="stack">
+      <div class="card">
+        <div class="card-head"><h3>Revenue trend</h3><span class="hint">last 8 months</span></div>
+        <div class="card-body chart" id="revChart"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Completed sessions</h3><span class="hint">weekly · last 8 weeks</span></div>
+        <div class="card-body chart" id="sesChart"></div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <div class="card-head"><h3>Today's sessions</h3><span class="hint">${todaySes.length||'none'}</span>
+          <div class="right"><button class="btn sm ghost" data-nav="sessions">All ${ic.arrR(12)}</button></div></div>
+        <div class="row-list">${todaySes.length?todaySes.map(sesRow).join(''):`<div class="empty"><b>No sessions today</b>Enjoy the quiet — or book one.</div>`}</div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Coming up</h3><span class="hint">next 7 days</span></div>
+        <div class="row-list">${upcoming.length?upcoming.map(sesRow).join(''):`<div class="empty"><b>Nothing scheduled</b></div>`}</div>
+      </div>
+      ${exp.length?`<div class="card">
+        <div class="card-head"><h3>Expiring packages</h3>
+          <div class="right"><button class="btn sm ghost" data-nav="packages">Manage ${ic.arrR(12)}</button></div></div>
+        <div class="row-list">${exp.slice(0,4).map(p=>{
+          const s=student(p.studentId), d=daysBetween(T,pkgEnd(p));
+          return `<div class="row-item"><span class="avatar">${initials(s.name)}</span>
+            <div class="grow"><div class="title">${esc(s.name)}</div><div class="sub">${esc(p.name)} · ${pkgUsed(p)}/${p.total} used</div></div>
+            <span class="pill warn">${d}d left</span></div>`;}).join('')}</div>
+      </div>`:''}
+      <div class="card">
+        <div class="card-head"><h3>Recent payments</h3>
+          <div class="right"><button class="btn sm ghost" data-nav="payments">All ${ic.arrR(12)}</button></div></div>
+        <div class="row-list">${recentPay.map(p=>{const s=student(p.studentId);
+          return `<div class="row-item"><span class="avatar">${initials(s.name)}</span>
+            <div class="grow"><div class="title">${esc(s.name)}</div><div class="sub">${fmtDate(p.date)} · ${esc(p.method)}</div></div>
+            <b style="font-variant-numeric:tabular-nums">${money(p.amount)}</b></div>`;}).join('')}</div>
+      </div>
+    </div>
+  </div>`;
+
+  areaChart($('#revChart'),{labels:months.map(monthName),values:months.map(monthRevenue),fmt:v=>money(v),color:'var(--chart-1)'});
+  const weeks=[],wl=[];
+  for(let i=7;i>=0;i--){
+    const end=addDays(T,-i*7), start=addDays(end,-6);
+    weeks.push(db.sessions.filter(s=>s.status==='Completed'&&s.date>=start&&s.date<=end).length);
+    wl.push(new Date(end+'T12:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'}));
+  }
+  barChart($('#sesChart'),{labels:wl,values:weeks,fmt:v=>v+' sessions',color:'var(--chart-2)'});
+}
+function sesRow(s){
+  const st=student(s.studentId);
+  return `<div class="row-item"><span class="time-chip">${s.date===todayISO()?esc(s.time):fmtDay(s.date).split(',')[0]+' '+esc(s.time)}</span>
+    <div class="grow"><div class="title">${esc(st?st.name:'—')}</div>
+    <div class="sub">${esc(s.type)} · ${s.duration} min · ${esc(s.location)}</div></div>${statusPill(s.status)}</div>`;
+}
+
+/* ---------- Students ---------- */
+function pStudents(v){
+  const f=state.stuFilter;
+  let list=db.students.filter(s=>{
+    if(f.q && !(s.name+' '+s.email).toLowerCase().includes(f.q.toLowerCase())) return false;
+    if(f.program!=='all'&&s.program!==f.program) return false;
+    if(f.level!=='all'&&s.level!==f.level) return false;
+    return true;
+  });
+  list.sort((a,b)=>a.name.localeCompare(b.name));
+  const programs=[...new Set(db.students.map(s=>s.program))];
+  v.innerHTML=`
+  <div class="page-head"><div><h1>Students</h1><p>${db.students.length} total · click a student to view profile</p></div>
+    <div class="page-actions"><button class="btn primary" data-act="add-student">${ic.plus(14)} Add student</button></div></div>
+  <div class="toolbar">
+    <select class="ctl" id="fProgram"><option value="all">All programs</option>
+      ${programs.map(p=>`<option ${f.program===p?'selected':''}>${esc(p)}</option>`).join('')}</select>
+    <select class="ctl" id="fLevel"><option value="all">All levels</option>
+      ${['Beginner','Intermediate','Advanced'].map(l=>`<option ${f.level===l?'selected':''}>${l}</option>`).join('')}</select>
+    ${f.q?`<span class="pill neutral">search: “${esc(f.q)}”</span>`:''}
+  </div>
+  <div class="card table-wrap"><table class="data">
+    <thead><tr><th>Student</th><th>Program</th><th>Level</th><th>Package</th><th class="num">Attendance</th><th class="num">Spent</th><th>Status</th></tr></thead>
+    <tbody>${list.length?list.map(s=>{
+      const pk=db.packages.filter(p=>p.studentId===s.id).map(p=>({p,st:pkgStatus(p)}))
+        .find(x=>x.st==='Active'||x.st==='Expiring');
+      const att=studentAttendance(s.id);
+      const spent=db.payments.filter(p=>p.studentId===s.id).reduce((a,p)=>a+p.amount,0);
+      return `<tr class="click" data-student="${s.id}">
+        <td><span class="name-cell"><span class="avatar">${initials(s.name)}</span>${esc(s.name)}</span></td>
+        <td class="t-2">${esc(s.program)}</td><td class="t-2">${esc(s.level)}</td>
+        <td>${pk?`<div style="display:flex;align-items:center;gap:8px"><div class="progress" style="width:70px"><i style="width:${Math.min(100,pkgUsed(pk.p)/pk.p.total*100)}%"></i></div>
+          <span class="t-muted" style="font-size:12px;font-variant-numeric:tabular-nums">${pkgUsed(pk.p)}/${pk.p.total}</span></div>`:'<span class="t-muted">—</span>'}</td>
+        <td class="num">${att==null?'<span class="t-muted">—</span>':att+'%'}</td>
+        <td class="num">${money(spent)}</td>
+        <td>${statusPill(s.status)}</td></tr>`;}).join('')
+      :`<tr><td colspan="7"><div class="empty"><b>No students match</b>Try clearing the filters.</div></td></tr>`}</tbody>
+  </table></div>`;
+  $('#fProgram').onchange=e=>{f.program=e.target.value;renderPage();};
+  $('#fLevel').onchange=e=>{f.level=e.target.value;renderPage();};
+  $$('[data-student]',v).forEach(r=>r.onclick=()=>openStudent(r.dataset.student));
+}
+
+function openStudent(id){
+  const s=student(id); if(!s) return;
+  const pkgs=db.packages.filter(p=>p.studentId===id).sort((a,b)=>a.start<b.start?1:-1);
+  const ses=db.sessions.filter(x=>x.studentId===id).sort((a,b)=>a.date<b.date?1:-1);
+  const pays=db.payments.filter(p=>p.studentId===id).sort((a,b)=>a.date<b.date?1:-1);
+  const att=studentAttendance(id);
+  const spent=pays.reduce((a,p)=>a+p.amount,0);
+  const done=ses.filter(x=>x.status==='Completed').length;
+  const w=document.createElement('div');
+  w.className='drawer-wrap open';
+  w.innerHTML=`<div class="scrim"></div><aside class="drawer" role="dialog" aria-label="Student profile">
+    <div class="drawer-head"><span class="avatar" style="width:40px;height:40px;font-size:14px">${initials(s.name)}</span>
+      <div style="flex:1"><h2>${esc(s.name)}</h2><div class="t-muted" style="font-size:12px">${esc(s.program)} · ${esc(s.level)} · joined ${fmtDate(s.joined)}</div></div>
+      ${statusPill(s.status)}
+      <button class="icon-btn" data-close aria-label="Close">${ic.x()}</button></div>
+    <div class="drawer-body">
+      <div class="mini-stats">
+        <div class="mini-stat"><div class="v">${done}</div><div class="l">Sessions</div></div>
+        <div class="mini-stat"><div class="v">${att==null?'—':att+'%'}</div><div class="l">Attendance</div></div>
+        <div class="mini-stat"><div class="v">${money(spent)}</div><div class="l">Lifetime</div></div>
+      </div>
+      <div><p class="sec-label">Contact</p><dl class="kv">
+        <dt>${ic.mail(13)} Email</dt><dd>${esc(s.email)||'—'}</dd>
+        <dt>${ic.phone(13)} Phone</dt><dd>${esc(s.phone)||'—'}</dd>
+        ${s.notes?`<dt>Notes</dt><dd>${esc(s.notes)}</dd>`:''}</dl></div>
+      <div><p class="sec-label">Packages</p>
+        ${pkgs.length?pkgs.map(p=>{const st=pkgStatus(p);
+          return `<div class="row-item" style="padding:9px 0"><div class="grow"><div class="title">${esc(p.name)}</div>
+          <div class="sub">${fmtDate(p.start)} – ${fmtDate(pkgEnd(p))} · ${pkgUsed(p)}/${p.total} used · ${money(p.price)}</div></div>${statusPill(st)}</div>`;}).join('')
+          :'<div class="t-muted">No packages yet.</div>'}</div>
+      <div><p class="sec-label">Recent sessions</p>
+        ${ses.slice(0,6).map(x=>`<div class="row-item" style="padding:8px 0"><span class="time-chip">${fmtDay(x.date)}</span>
+          <div class="grow"><div class="sub">${esc(x.type)} · ${esc(x.location)}</div></div>${statusPill(x.status)}</div>`).join('')||'<div class="t-muted">No sessions yet.</div>'}</div>
+      <div><p class="sec-label">Payments</p>
+        ${pays.slice(0,5).map(p=>`<div class="row-item" style="padding:8px 0"><div class="grow"><div class="sub">${fmtDate(p.date)} · ${esc(p.method)}</div></div>
+          <b style="font-variant-numeric:tabular-nums">${money(p.amount)}</b></div>`).join('')||'<div class="t-muted">No payments yet.</div>'}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" data-edit>${ic.edit(14)} Edit</button>
+        <button class="btn" data-newpkg>${ic.pkg(14)} New package</button>
+        <button class="btn" data-newses>${ic.cal(14)} Book session</button>
+        <button class="btn danger" data-del style="margin-left:auto">${ic.trash(14)} Delete</button>
+      </div>
+    </div></aside>`;
+  document.body.appendChild(w);
+  const close=()=>w.remove();
+  w.querySelector('.scrim').onclick=close;
+  w.querySelector('[data-close]').onclick=close;
+  w.querySelector('[data-edit]').onclick=()=>{close();studentForm(s);};
+  w.querySelector('[data-newpkg]').onclick=()=>{close();packageForm(null,s.id);};
+  w.querySelector('[data-newses]').onclick=()=>{close();sessionForm(null,s.id);};
+  w.querySelector('[data-del]').onclick=()=>{
+    if(!confirm(`Delete ${s.name} and all their sessions, packages and payments?`)) return;
+    db.students=db.students.filter(x=>x.id!==id);
+    db.sessions=db.sessions.filter(x=>x.studentId!==id);
+    db.packages=db.packages.filter(x=>x.studentId!==id);
+    db.payments=db.payments.filter(x=>x.studentId!==id);
+    saveDB();close();toast('Student deleted');renderPage();
+  };
+}
+
+/* ---------- Sessions ---------- */
+function pSessions(v){
+  const T=todayISO(), f=state.sesFilter;
+  const ranges={today:[T,T],week:[T,addDays(T,7)],month:[T.slice(0,8)+'01',addDays(T,45)],past:[addDays(T,-60),addDays(T,-1)],all:[null,null]};
+  const [from,to]=ranges[f.range];
+  let list=db.sessions.filter(s=>{
+    if(from&&(s.date<from||s.date>to)) return false;
+    if(f.status!=='all'&&s.status!==f.status) return false;
+    if(f.type!=='all'&&s.type!==f.type) return false;
+    return true;
+  }).sort((a,b)=>(a.date+a.time)<(b.date+b.time)?(f.range==='past'?1:-1):(f.range==='past'?-1:1));
+  const groups={}; list.forEach(s=>{(groups[s.date]=groups[s.date]||[]).push(s);});
+  v.innerHTML=`
+  <div class="page-head"><div><h1>Sessions</h1><p>book, complete and track coaching sessions</p></div>
+    <div class="page-actions"><button class="btn primary" data-act="add-session">${ic.plus(14)} Book session</button></div></div>
+  <div class="toolbar">
+    <div class="seg" id="segRange">${[['today','Today'],['week','7 days'],['month','This month'],['past','Past'],['all','All']]
+      .map(([k,l])=>`<button data-r="${k}" class="${f.range===k?'on':''}">${l}</button>`).join('')}</div>
+    <select class="ctl" id="fStatus"><option value="all">All statuses</option>
+      ${['Booked','Completed','No-show','Cancelled'].map(x=>`<option ${f.status===x?'selected':''}>${x}</option>`).join('')}</select>
+    <select class="ctl" id="fType"><option value="all">All types</option>
+      ${['Individual','Group Class','Course Lesson'].map(x=>`<option ${f.type===x?'selected':''}>${x}</option>`).join('')}</select>
+    <div class="spacer"></div><span class="t-muted" style="font-size:12.5px">${list.length} session${list.length===1?'':'s'}</span>
+  </div>
+  ${list.length?Object.keys(groups).map(d=>`
+    <p class="sec-label" style="margin:18px 2px 8px">${d===T?'Today · ':''}${fmtDay(d)}${d<T?'':''}</p>
+    <div class="card row-list">${groups[d].map(s=>{
+      const st=student(s.studentId);
+      return `<div class="row-item"><span class="time-chip">${esc(s.time)}</span>
+        <div class="grow"><div class="title">${esc(st?st.name:'—')}</div>
+        <div class="sub">${esc(s.type)} · ${s.duration} min · ${esc(s.location)}${s.notes?' · '+esc(s.notes):''}</div></div>
+        ${statusPill(s.status)}
+        ${s.status==='Booked'?`<button class="btn sm" data-done="${s.id}">${ic.check(13)} Done</button>
+        <button class="btn sm ghost" data-nosh="${s.id}">No-show</button>`:''}
+        <button class="icon-btn" style="width:28px;height:28px" data-editses="${s.id}" aria-label="Edit">${ic.edit(13)}</button>
+        <button class="icon-btn" style="width:28px;height:28px" data-delses="${s.id}" aria-label="Delete">${ic.trash(13)}</button>
+      </div>`;}).join('')}</div>`).join('')
+    :`<div class="card"><div class="empty"><b>No sessions in this view</b>Adjust the filters or book a new session.</div></div>`}`;
+  $('#segRange').onclick=e=>{const b=e.target.closest('[data-r]'); if(b){f.range=b.dataset.r;renderPage();}};
+  $('#fStatus').onchange=e=>{f.status=e.target.value;renderPage();};
+  $('#fType').onchange=e=>{f.type=e.target.value;renderPage();};
+  $$('[data-done]',v).forEach(b=>b.onclick=()=>setSes(b.dataset.done,'Completed'));
+  $$('[data-nosh]',v).forEach(b=>b.onclick=()=>setSes(b.dataset.nosh,'No-show'));
+  $$('[data-editses]',v).forEach(b=>b.onclick=()=>sessionForm(db.sessions.find(x=>x.id===b.dataset.editses)));
+  $$('[data-delses]',v).forEach(b=>b.onclick=()=>{
+    if(!confirm('Delete this session?'))return;
+    db.sessions=db.sessions.filter(x=>x.id!==b.dataset.delses);saveDB();toast('Session deleted');renderPage();});
+}
+function setSes(id,status){ const s=db.sessions.find(x=>x.id===id); if(s){s.status=status;saveDB();toast('Marked '+status);renderPage();} }
+
+/* ---------- Packages ---------- */
+function pPackages(v){
+  const T=todayISO();
+  const withSt=db.packages.map(p=>({p,st:pkgStatus(p)}));
+  const order={Expiring:0,Active:1,Completed:2,Expired:3};
+  withSt.sort((a,b)=>order[a.st]-order[b.st]||(a.p.start<b.p.start?1:-1));
+  const count=s=>withSt.filter(x=>x.st===s).length;
+  v.innerHTML=`
+  <div class="page-head"><div><h1>Packages</h1><p>coaching plans, usage and validity</p></div>
+    <div class="page-actions"><button class="btn primary" data-act="add-package">${ic.plus(14)} New package</button></div></div>
+  <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+    <div class="card kpi"><div class="label">Active</div><div class="value" style="color:var(--good)">${count('Active')}</div></div>
+    <div class="card kpi"><div class="label">Expiring ≤ 14d</div><div class="value" style="color:${count('Expiring')?'var(--warn)':'inherit'}">${count('Expiring')}</div></div>
+    <div class="card kpi"><div class="label">Completed</div><div class="value">${count('Completed')}</div></div>
+    <div class="card kpi"><div class="label">Expired</div><div class="value" style="color:${count('Expired')?'var(--crit)':'inherit'}">${count('Expired')}</div></div>
+  </div>
+  <div class="pkg-grid">${withSt.map(({p,st})=>{
+    const s=student(p.studentId), used=pkgUsed(p), end=pkgEnd(p), left=daysBetween(T,end);
+    const pct=Math.min(100,used/p.total*100);
+    return `<div class="card pkg">
+      <div class="top"><span class="avatar">${initials(s?s.name:'?')}</span>
+        <div style="flex:1;min-width:0"><h4>${esc(p.name)}</h4><div class="who">${esc(s?s.name:'—')}</div></div>${statusPill(st)}</div>
+      <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px">
+        <span class="t-2">${used} of ${p.total} sessions</span><span class="t-muted" style="font-variant-numeric:tabular-nums">${Math.round(pct)}%</span></div>
+        <div class="progress ${st==='Expiring'?'warn':st==='Expired'?'crit':''}"><i style="width:${pct}%"></i></div></div>
+      <div class="meta">
+        <span>${ic.clock(12)} <b>${left<0?'ended '+Math.abs(left)+'d ago':left+'d left'}</b></span>
+        <span>${fmtDate(p.start)} – ${fmtDate(end)}</span>
+        <span><b>${money(p.price)}</b></span>
+        ${p.extensions.length?`<span class="t-muted">+${p.extensions.reduce((a,x)=>a+x.days,0)}d extended</span>`:''}
+      </div>
+      <div class="foot">
+        <button class="btn sm" data-extend="${p.id}">Extend</button>
+        <button class="btn sm ghost" data-editpkg="${p.id}">${ic.edit(12)} Edit</button>
+        <button class="btn sm ghost" data-delpkg="${p.id}" style="margin-left:auto;color:var(--crit)">${ic.trash(12)}</button>
+      </div></div>`;}).join('')||'<div class="card"><div class="empty"><b>No packages yet</b></div></div>'}
+  </div>`;
+  $$('[data-extend]',v).forEach(b=>b.onclick=()=>extendForm(b.dataset.extend));
+  $$('[data-editpkg]',v).forEach(b=>b.onclick=()=>packageForm(db.packages.find(p=>p.id===b.dataset.editpkg)));
+  $$('[data-delpkg]',v).forEach(b=>b.onclick=()=>{
+    if(!confirm('Delete this package? Sessions stay on record.'))return;
+    db.packages=db.packages.filter(p=>p.id!==b.dataset.delpkg);saveDB();toast('Package deleted');rerender();});
+}
+
+/* ---------- Attendance ---------- */
+function pAttendance(v){
+  const months=lastMonths(6);
+  const m=state.attMonth||months[5]; state.attMonth=m;
+  const rows=db.students.map(s=>{
+    const ses=db.sessions.filter(x=>x.studentId===s.id&&monthKey(x.date)===m&&(x.status==='Completed'||x.status==='No-show'||x.status==='Cancelled'));
+    const present=ses.filter(x=>x.status==='Completed').length;
+    const absent=ses.filter(x=>x.status==='No-show').length;
+    const cancelled=ses.filter(x=>x.status==='Cancelled').length;
+    const rate=(present+absent)?Math.round(100*present/(present+absent)):null;
+    return {s,present,absent,cancelled,rate,total:ses.length};
+  }).filter(r=>r.total>0).sort((a,b)=>(a.rate??-1)<(b.rate??-1)?1:-1);
+  const allP=rows.reduce((a,r)=>a+r.present,0), allA=rows.reduce((a,r)=>a+r.absent,0);
+  const overall=(allP+allA)?Math.round(100*allP/(allP+allA)):null;
+  v.innerHTML=`
+  <div class="page-head"><div><h1>Attendance</h1><p>completed vs no-show, by student</p></div>
+    <div class="page-actions"><select class="ctl" id="attMonth">${months.map(k=>`<option value="${k}" ${k===m?'selected':''}>${monthFull(k)}</option>`).join('')}</select></div></div>
+  <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+    <div class="card kpi"><div class="label">Overall rate</div><div class="value">${overall==null?'—':overall+'%'}</div></div>
+    <div class="card kpi"><div class="label">Present</div><div class="value" style="color:var(--good)">${allP}</div></div>
+    <div class="card kpi"><div class="label">No-shows</div><div class="value" style="color:${allA?'var(--serious)':'inherit'}">${allA}</div></div>
+    <div class="card kpi"><div class="label">Students seen</div><div class="value">${rows.length}</div></div>
+  </div>
+  <div class="card table-wrap"><table class="data">
+    <thead><tr><th>Student</th><th class="num">Present</th><th class="num">No-show</th><th class="num">Cancelled</th><th style="width:180px">Rate</th></tr></thead>
+    <tbody>${rows.length?rows.map(r=>`<tr class="click" data-student="${r.s.id}">
+      <td><span class="name-cell"><span class="avatar">${initials(r.s.name)}</span>${esc(r.s.name)}</span></td>
+      <td class="num" style="color:var(--good);font-weight:600">${r.present}</td>
+      <td class="num" style="color:${r.absent?'var(--serious)':'var(--muted)'}">${r.absent}</td>
+      <td class="num t-muted">${r.cancelled}</td>
+      <td><div style="display:flex;align-items:center;gap:10px">
+        <div class="progress ${r.rate!=null&&r.rate<70?'crit':r.rate!=null&&r.rate<85?'warn':''}" style="flex:1"><i style="width:${r.rate??0}%"></i></div>
+        <span style="font-variant-numeric:tabular-nums;font-weight:600;min-width:38px;text-align:right">${r.rate==null?'—':r.rate+'%'}</span></div></td></tr>`).join('')
+      :`<tr><td colspan="5"><div class="empty"><b>No attendance recorded for ${monthFull(m)}</b></div></td></tr>`}</tbody>
+  </table></div>`;
+  $('#attMonth').onchange=e=>{state.attMonth=e.target.value;renderPage();};
+  $$('[data-student]',v).forEach(r=>r.onclick=()=>openStudent(r.dataset.student));
+}
+
+/* ---------- Payments ---------- */
+function pPayments(v){
+  const months=lastMonths(6);
+  const m=state.payMonth||months[5]; state.payMonth=m;
+  const list=db.payments.filter(p=>monthKey(p.date)===m).sort((a,b)=>a.date<b.date?1:-1);
+  const total=list.reduce((a,p)=>a+p.amount,0);
+  const commission=Math.round(total*db.settings.commission/100);
+  const byMethod={}; list.forEach(p=>{byMethod[p.method]=(byMethod[p.method]||0)+p.amount;});
+  v.innerHTML=`
+  <div class="page-head"><div><h1>Payments</h1><p>revenue, club commission and coach earnings</p></div>
+    <div class="page-actions">
+      <select class="ctl" id="payMonth">${months.map(k=>`<option value="${k}" ${k===m?'selected':''}>${monthFull(k)}</option>`).join('')}</select>
+      <button class="btn primary" data-act="add-payment">${ic.plus(14)} Record payment</button></div></div>
+  <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+    <div class="card kpi"><div class="label">Gross revenue</div><div class="value">${money(total)}</div><div class="delta">${list.length} payment${list.length===1?'':'s'}</div></div>
+    <div class="card kpi"><div class="label">Club commission · ${db.settings.commission}%</div><div class="value">${money(commission)}</div></div>
+    <div class="card kpi"><div class="label">Coach earnings</div><div class="value" style="color:var(--good)">${money(total-commission)}</div></div>
+    <div class="card kpi"><div class="label">Top method</div><div class="value" style="font-size:18px">${Object.keys(byMethod).sort((a,b)=>byMethod[b]-byMethod[a])[0]||'—'}</div>
+      <div class="delta">${Object.entries(byMethod).sort((a,b)=>b[1]-a[1]).map(([k,x])=>k+' '+money(x)).slice(0,2).join(' · ')||''}</div></div>
+  </div>
+  <div class="card table-wrap"><table class="data">
+    <thead><tr><th>Date</th><th>Student</th><th>For</th><th>Method</th><th class="num">Amount</th><th></th></tr></thead>
+    <tbody>${list.length?list.map(p=>{const s=student(p.studentId);
+      return `<tr><td class="t-2" style="white-space:nowrap">${fmtDate(p.date)}</td>
+      <td><span class="name-cell"><span class="avatar">${initials(s?s.name:'?')}</span>${esc(s?s.name:'—')}</span></td>
+      <td class="t-2">${esc(p.note||'—')}</td><td class="t-2">${esc(p.method)}</td>
+      <td class="num" style="font-weight:600">${money(p.amount)}</td>
+      <td style="text-align:right"><button class="icon-btn" style="width:28px;height:28px" data-delpay="${p.id}" aria-label="Delete">${ic.trash(13)}</button></td></tr>`;}).join('')
+      :`<tr><td colspan="6"><div class="empty"><b>No payments in ${monthFull(m)}</b></div></td></tr>`}</tbody>
+  </table></div>`;
+  $('#payMonth').onchange=e=>{state.payMonth=e.target.value;renderPage();};
+  $$('[data-delpay]',v).forEach(b=>b.onclick=()=>{
+    if(!confirm('Delete this payment record?'))return;
+    db.payments=db.payments.filter(p=>p.id!==b.dataset.delpay);saveDB();toast('Payment deleted');renderPage();});
+}
+
+/* ---------- Reports ---------- */
+function pReports(v){
+  const months=lastMonths(6);
+  const m=state.reportMonth||months[5]; state.reportMonth=m;
+  const ses=db.sessions.filter(s=>monthKey(s.date)===m);
+  const done=ses.filter(s=>s.status==='Completed');
+  const rev=monthRevenue(m);
+  const newStu=db.students.filter(s=>monthKey(s.joined)===m).length;
+  const hours=done.reduce((a,s)=>a+s.duration,0)/60;
+  const activeStu=new Set(done.map(s=>s.studentId)).size;
+  const byType={}; done.forEach(s=>{byType[s.type]=(byType[s.type]||0)+1;});
+  v.innerHTML=`
+  <div class="page-head"><div><h1>Reports</h1><p>monthly summary and data export</p></div>
+    <div class="page-actions"><select class="ctl" id="repMonth">${months.map(k=>`<option value="${k}" ${k===m?'selected':''}>${monthFull(k)}</option>`).join('')}</select></div></div>
+  <div class="grid-2">
+    <div class="stack">
+      <div class="card"><div class="card-head"><h3>Summary · ${monthFull(m)}</h3></div>
+        <div class="card-body table-wrap"><table class="data" style="margin:-16px -18px -18px;width:calc(100% + 36px)">
+          <tbody>
+            <tr><td>Gross revenue</td><td class="num" style="font-weight:700">${money(rev)}</td></tr>
+            <tr><td>Coach earnings (after ${db.settings.commission}% commission)</td><td class="num" style="font-weight:700">${money(rev*(100-db.settings.commission)/100)}</td></tr>
+            <tr><td>Sessions completed</td><td class="num">${done.length} of ${ses.length} scheduled</td></tr>
+            <tr><td>Coaching hours</td><td class="num">${hours.toFixed(1)} h</td></tr>
+            <tr><td>Students coached</td><td class="num">${activeStu}</td></tr>
+            <tr><td>New students joined</td><td class="num">${newStu}</td></tr>
+            <tr><td>Avg revenue / student coached</td><td class="num">${activeStu?money(rev/activeStu):'—'}</td></tr>
+            ${Object.entries(byType).map(([t,c])=>`<tr><td class="t-2">— ${esc(t)}</td><td class="num t-2">${c}</td></tr>`).join('')}
+          </tbody></table></div></div>
+      <div class="card"><div class="card-head"><h3>Revenue · last 6 months</h3></div>
+        <div class="card-body chart" id="repChart"></div></div>
+    </div>
+    <div class="stack">
+      <div class="card"><div class="card-head"><h3>Export CSV</h3><span class="hint">opens as spreadsheet</span></div>
+        <div class="card-body" style="display:grid;gap:8px">
+          <button class="btn" data-csv="students">${ic.down(14)} Students roster</button>
+          <button class="btn" data-csv="sessions">${ic.down(14)} Sessions log</button>
+          <button class="btn" data-csv="payments">${ic.down(14)} Payments ledger</button>
+          <button class="btn" data-csv="packages">${ic.down(14)} Packages</button>
+        </div></div>
+      <div class="card"><div class="card-head"><h3>Backup</h3><span class="hint">full data, JSON</span></div>
+        <div class="card-body" style="display:grid;gap:8px">
+          <button class="btn" id="expJson">${ic.down(14)} Download backup</button>
+          <label class="btn" style="justify-content:center">${ic.up(14)} Restore backup<input type="file" accept=".json" id="impJson" style="display:none"></label>
+        </div></div>
+    </div>
+  </div>`;
+  $('#repMonth').onchange=e=>{state.reportMonth=e.target.value;renderPage();};
+  areaChart($('#repChart'),{labels:months.map(monthName),values:months.map(monthRevenue),fmt:x=>money(x),color:'var(--chart-1)'});
+  $$('[data-csv]',v).forEach(b=>b.onclick=()=>exportCSV(b.dataset.csv));
+  $('#expJson').onclick=()=>{
+    download('coachpro-backup-'+todayISO()+'.json', JSON.stringify(db,null,2), 'application/json');
+    toast('Backup downloaded');};
+  $('#impJson').onchange=e=>{
+    const file=e.target.files[0]; if(!file)return;
+    const rd=new FileReader();
+    rd.onload=()=>{try{const d=JSON.parse(rd.result);
+      if(!d.students||!d.sessions) throw 0;
+      db=d; db.version=2; saveDB(); toast('Backup restored'); rerender();
+    }catch(_){toast('Not a valid CoachPro backup','err');}};
+    rd.readAsText(file);};
+}
+function exportCSV(kind){
+  const rows={
+    students:[['Name','Program','Level','Email','Phone','Joined','Status','Attendance %','Lifetime spent'],
+      ...db.students.map(s=>[s.name,s.program,s.level,s.email,s.phone,s.joined,s.status,studentAttendance(s.id)??'',
+        db.payments.filter(p=>p.studentId===s.id).reduce((a,p)=>a+p.amount,0)])],
+    sessions:[['Date','Time','Student','Type','Duration (min)','Location','Status','Notes'],
+      ...[...db.sessions].sort((a,b)=>a.date<b.date?-1:1).map(s=>[s.date,s.time,(student(s.studentId)||{}).name||'',s.type,s.duration,s.location,s.status,s.notes])],
+    payments:[['Date','Student','Amount','Method','Note'],
+      ...[...db.payments].sort((a,b)=>a.date<b.date?-1:1).map(p=>[p.date,(student(p.studentId)||{}).name||'',p.amount,p.method,p.note])],
+    packages:[['Student','Package','Total sessions','Used','Price','Start','End','Status'],
+      ...db.packages.map(p=>[(student(p.studentId)||{}).name||'',p.name,p.total,pkgUsed(p),p.price,p.start,pkgEnd(p),pkgStatus(p)])],
+  }[kind];
+  const csv=rows.map(r=>r.map(c=>{c=String(c??'');return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c;}).join(',')).join('\n');
+  download('coachpro-'+kind+'-'+todayISO()+'.csv','﻿'+csv,'text/csv');
+  toast(kind[0].toUpperCase()+kind.slice(1)+' exported');
+}
+function download(name,content,mime){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type:mime}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);
+}
+
+/* ---------- Settings ---------- */
+function pSettings(v){
+  const s=db.settings;
+  v.innerHTML=`
+  <div class="page-head"><div><h1>Settings</h1><p>profile, business rules and data</p></div></div>
+  <div class="grid-2">
+    <div class="card"><div class="card-head"><h3>Coach profile</h3></div>
+      <form class="card-body" id="setForm" style="display:grid;gap:14px">
+        <div class="field-row">
+          <div class="field"><label for="sName">Coach name</label><input id="sName" name="coachName" value="${esc(s.coachName)}" required></div>
+          <div class="field"><label for="sRole">Role</label><input id="sRole" name="role" value="${esc(s.role)}"></div>
+        </div>
+        <div class="field"><label for="sClub">Club / academy name</label><input id="sClub" name="clubName" value="${esc(s.clubName)}"></div>
+        <div class="field-row">
+          <div class="field"><label for="sCur">Currency symbol</label><input id="sCur" name="currency" value="${esc(s.currency)}" maxlength="4"></div>
+          <div class="field"><label for="sCom">Club commission %</label><input id="sCom" name="commission" type="number" min="0" max="100" value="${s.commission}"></div>
+        </div>
+        <div class="modal-foot" style="justify-content:flex-start"><button class="btn primary" type="submit">${ic.check(14)} Save settings</button></div>
+      </form></div>
+    <div class="stack">
+      <div class="card"><div class="card-head"><h3>Appearance</h3></div>
+        <div class="card-body" style="display:flex;gap:8px">
+          <button class="btn" data-theme-set="light">${ic.sun(14)} Light</button>
+          <button class="btn" data-theme-set="dark">${ic.moon(14)} Dark</button>
+          <button class="btn" data-theme-set="">System</button>
+        </div></div>
+      <div class="card"><div class="card-head"><h3>Data</h3><span class="hint">stored locally in this browser</span></div>
+        <div class="card-body" style="display:grid;gap:8px">
+          <button class="btn" id="resetDemo">Reset to demo data</button>
+          <button class="btn danger" id="wipeAll">${ic.trash(14)} Clear all data</button>
+          <p class="t-muted" style="margin:4px 0 0;font-size:12px">All information lives in your browser's local storage — nothing is sent to a server. Use Reports → Backup to move data between devices.</p>
+        </div></div>
+    </div>
+  </div>`;
+  $('#setForm').onsubmit=e=>{
+    e.preventDefault();
+    const fd=new FormData(e.target);
+    s.coachName=fd.get('coachName').trim()||s.coachName;
+    s.role=fd.get('role').trim(); s.clubName=fd.get('clubName').trim();
+    s.currency=fd.get('currency').trim()||'₹';
+    s.commission=Math.min(100,Math.max(0,+fd.get('commission')||0));
+    saveDB();toast('Settings saved');rerender();};
+  $$('[data-theme-set]',v).forEach(b=>b.onclick=()=>applyTheme(b.dataset.themeSet));
+  $('#resetDemo').onclick=()=>{
+    if(!confirm('Replace everything with fresh demo data?'))return;
+    db=seedDB();saveDB();toast('Demo data restored');rerender();};
+  $('#wipeAll').onclick=()=>{
+    if(!confirm('Delete ALL students, sessions, packages and payments? This cannot be undone.'))return;
+    db.students=[];db.sessions=[];db.packages=[];db.payments=[];saveDB();toast('All data cleared');rerender();};
+}
+
+/* ============================================================
+   Modals & forms
+   ============================================================ */
+function modal(title, formHTML, onSubmit, submitLabel='Save'){
+  const w=document.createElement('div');
+  w.className='modal-wrap open';
+  w.innerHTML=`<div class="scrim"></div><div class="modal" role="dialog" aria-label="${esc(title)}">
+    <div class="modal-head"><h2>${esc(title)}</h2><button class="icon-btn" data-close aria-label="Close">${ic.x()}</button></div>
+    <form>${formHTML}<div class="modal-foot">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button type="submit" class="btn primary">${submitLabel}</button></div></form></div>`;
+  document.body.appendChild(w);
+  const close=()=>w.remove();
+  $$('[data-close]',w).forEach(b=>b.onclick=close);
+  w.querySelector('.scrim').onclick=close;
+  w.querySelector('form').onsubmit=e=>{
+    e.preventDefault();
+    if(onSubmit(new FormData(e.target))!==false) close();
+  };
+  const first=w.querySelector('input,select,textarea'); if(first)first.focus();
+}
+const opt=(list,sel)=>list.map(x=>`<option value="${esc(x)}" ${x===sel?'selected':''}>${esc(x)}</option>`).join('');
+const stuOpts=sel=>db.students.filter(s=>s.status==='Active'||s.id===sel).map(s=>`<option value="${s.id}" ${s.id===sel?'selected':''}>${esc(s.name)}</option>`).join('');
+
+function studentForm(s){
+  modal(s?'Edit student':'Add student',`
+    <div class="field"><label>Full name</label><input name="name" required value="${esc(s?.name||'')}" placeholder="e.g. Aarav Sharma"></div>
+    <div class="field-row">
+      <div class="field"><label>Program</label><select name="program">${opt(['Junior Golf Program','Adult Coaching','Academy Programs'],s?.program)}</select></div>
+      <div class="field"><label>Level</label><select name="level">${opt(['Beginner','Intermediate','Advanced'],s?.level)}</select></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Email</label><input name="email" type="email" value="${esc(s?.email||'')}"></div>
+      <div class="field"><label>Phone</label><input name="phone" value="${esc(s?.phone||'')}"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Joined</label><input name="joined" type="date" value="${s?.joined||todayISO()}"></div>
+      <div class="field"><label>Status</label><select name="status">${opt(['Active','Inactive'],s?.status||'Active')}</select></div>
+    </div>
+    <div class="field"><label>Coaching notes</label><textarea name="notes" rows="2" placeholder="Areas to improve…">${esc(s?.notes||'')}</textarea></div>
+  `,fd=>{
+    const data={name:fd.get('name').trim(),program:fd.get('program'),level:fd.get('level'),
+      email:fd.get('email').trim(),phone:fd.get('phone').trim(),joined:fd.get('joined')||todayISO(),
+      status:fd.get('status'),notes:fd.get('notes').trim()};
+    if(!data.name){toast('Name is required','err');return false;}
+    if(s)Object.assign(s,data); else db.students.push({id:uid(),...data});
+    saveDB();toast(s?'Student updated':'Student added');rerender();
+  });
+}
+function sessionForm(s, presetStudent){
+  if(!db.students.length){toast('Add a student first','err');return;}
+  modal(s?'Edit session':'Book session',`
+    <div class="field"><label>Student</label><select name="studentId" required>${stuOpts(s?.studentId||presetStudent)}</select></div>
+    <div class="field-row">
+      <div class="field"><label>Date</label><input name="date" type="date" required value="${s?.date||todayISO()}"></div>
+      <div class="field"><label>Time</label><input name="time" type="time" required value="${s?.time||'09:00'}"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Type</label><select name="type">${opt(['Individual','Group Class','Course Lesson'],s?.type)}</select></div>
+      <div class="field"><label>Duration (min)</label><select name="duration">${opt(['45','60','90','120'],String(s?.duration||60))}</select></div>
+    </div>
+    <div class="field"><label>Location</label><select name="location">${opt(['Driving Range','Putting Green','Short Game Area','Course · Front 9','Indoor Studio'],s?.location)}</select></div>
+    ${s?`<div class="field"><label>Status</label><select name="status">${opt(['Booked','Completed','No-show','Cancelled'],s.status)}</select></div>`:''}
+    <div class="field"><label>Notes</label><input name="notes" value="${esc(s?.notes||'')}" placeholder="Focus areas…"></div>
+  `,fd=>{
+    const stuId=fd.get('studentId');
+    const activePkg=db.packages.filter(p=>p.studentId===stuId).find(p=>['Active','Expiring'].includes(pkgStatus(p)));
+    const data={studentId:stuId,date:fd.get('date'),time:fd.get('time'),type:fd.get('type'),
+      duration:+fd.get('duration'),location:fd.get('location'),notes:fd.get('notes').trim(),
+      status:s?fd.get('status'):'Booked'};
+    if(s)Object.assign(s,data);
+    else db.sessions.push({id:uid(),packageId:activePkg?activePkg.id:null,...data});
+    saveDB();toast(s?'Session updated':'Session booked');rerender();
+  },s?'Save':'Book');
+}
+function packageForm(p, presetStudent){
+  if(!db.students.length){toast('Add a student first','err');return;}
+  modal(p?'Edit package':'New package',`
+    <div class="field"><label>Student</label><select name="studentId" required ${p?'disabled':''}>${stuOpts(p?.studentId||presetStudent)}</select></div>
+    <div class="field"><label>Package name</label><input name="name" required value="${esc(p?.name||'Standard · 12 Sessions')}"></div>
+    <div class="field-row">
+      <div class="field"><label>Total sessions</label><input name="total" type="number" min="1" max="100" required value="${p?.total||12}"></div>
+      <div class="field"><label>Price (${esc(db.settings.currency)})</label><input name="price" type="number" min="0" required value="${p?.price||16800}"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Start date</label><input name="start" type="date" required value="${p?.start||todayISO()}"></div>
+      <div class="field"><label>End date</label><input name="end" type="date" required value="${p?.end||addDays(todayISO(),90)}"></div>
+    </div>
+    ${p?'':`<div class="field"><label><input type="checkbox" name="recordPay" checked style="width:auto;margin-right:6px">Record payment for this package now</label></div>`}
+  `,fd=>{
+    const data={name:fd.get('name').trim(),total:+fd.get('total'),price:+fd.get('price'),
+      start:fd.get('start'),end:fd.get('end')};
+    if(data.end<=data.start){toast('End date must be after start','err');return false;}
+    if(p){Object.assign(p,data);}
+    else{
+      const stuId=fd.get('studentId');
+      const np={id:uid(),studentId:stuId,extensions:[],...data};
+      db.packages.push(np);
+      if(fd.get('recordPay'))db.payments.push({id:uid(),studentId:stuId,packageId:np.id,
+        amount:data.price,method:'UPI',date:data.start,note:data.name});
+    }
+    saveDB();toast(p?'Package updated':'Package created');rerender();
+  });
+}
+function extendForm(pid){
+  const p=db.packages.find(x=>x.id===pid); if(!p)return;
+  const s=student(p.studentId);
+  modal('Extend package',`
+    <p style="margin:0;color:var(--ink-2);font-size:13px">${esc(p.name)} · ${esc(s?s.name:'')} — currently ends <b>${fmtDate(pkgEnd(p))}</b>.</p>
+    <div class="field-row">
+      <div class="field"><label>Days to extend</label><select name="days">${opt(['7','14','30','60'],'14')}</select></div>
+      <div class="field"><label>Extension fee (${esc(db.settings.currency)}, 0 = free)</label><input name="fee" type="number" min="0" value="0"></div>
+    </div>
+    <div class="field"><label>Reason</label><input name="reason" placeholder="e.g. injury, travel…"></div>
+  `,fd=>{
+    const days=+fd.get('days'), fee=+fd.get('fee')||0;
+    p.extensions.push({days,date:todayISO(),reason:fd.get('reason').trim()});
+    if(fee>0)db.payments.push({id:uid(),studentId:p.studentId,packageId:p.id,amount:fee,
+      method:'UPI',date:todayISO(),note:'Extension · '+p.name});
+    saveDB();toast(`Extended ${days} days`);rerender();
+  },'Extend');
+}
+function paymentForm(){
+  if(!db.students.length){toast('Add a student first','err');return;}
+  modal('Record payment',`
+    <div class="field"><label>Student</label><select name="studentId" required>${stuOpts()}</select></div>
+    <div class="field-row">
+      <div class="field"><label>Amount (${esc(db.settings.currency)})</label><input name="amount" type="number" min="1" required placeholder="16800"></div>
+      <div class="field"><label>Method</label><select name="method">${opt(['UPI','Card','Bank Transfer','Cash'])}</select></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Date</label><input name="date" type="date" value="${todayISO()}"></div>
+      <div class="field"><label>Note</label><input name="note" placeholder="e.g. package, extension…"></div>
+    </div>
+  `,fd=>{
+    db.payments.push({id:uid(),studentId:fd.get('studentId'),packageId:null,
+      amount:+fd.get('amount'),method:fd.get('method'),date:fd.get('date')||todayISO(),
+      note:fd.get('note').trim()});
+    saveDB();toast('Payment recorded');rerender();
+  },'Record');
+}
+
+/* global action buttons */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]'); if(!b)return;
+  ({'add-student':()=>studentForm(),'add-session':()=>sessionForm(),
+    'add-package':()=>packageForm(),'add-payment':()=>paymentForm()})[b.dataset.act]();
+});
+
+/* keyboard: Esc closes overlays */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')$$('.modal-wrap.open,.drawer-wrap.open').forEach(x=>x.remove());
+});
+
+/* ---------- toast ---------- */
+function toast(msg,kind){
+  const t=document.createElement('div');
+  t.className='toast'+(kind==='err'?' err':'');
+  t.innerHTML=(kind==='err'?ic.alert(14):ic.check(14))+esc(msg);
+  $('#toasts').appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .25s';setTimeout(()=>t.remove(),260);},2600);
+}
+
+/* ---------- boot ---------- */
+loadDB();
+applyTheme(themePref());
+shell();
+</script>
+</body>
+</html>
