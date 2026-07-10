@@ -315,6 +315,15 @@ const $$ = (s, el=document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => 'id' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
 
+/* storage that survives sandboxed iframes (no localStorage access):
+   falls back to in-memory persistence for the life of the page */
+const mem = {};
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return k in mem ? mem[k] : null; } },
+  set(k, v){ try{ localStorage.setItem(k, v); }catch(e){ mem[k] = String(v); } },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){ delete mem[k]; } },
+};
+
 /* ---------- date helpers ---------- */
 const todayISO = () => iso(new Date());
 function iso(d){ const x = new Date(d); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
@@ -486,12 +495,12 @@ function seedDB(){
 let db;
 function loadDB(){
   try{
-    const raw = localStorage.getItem(LS_KEY);
+    const raw = store.get(LS_KEY);
     if (raw){ db = JSON.parse(raw); if (db && db.version === 2) return; }
   }catch(e){ /* corrupted storage falls through to reseed */ }
   db = seedDB(); saveDB();
 }
-function saveDB(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(db)); }catch(e){} }
+function saveDB(){ store.set(LS_KEY, JSON.stringify(db)); }
 const student = id => db.students.find(s=>s.id===id);
 const money = n => db.settings.currency + Math.round(n).toLocaleString('en-IN');
 
@@ -535,11 +544,11 @@ const NAV = [
   ['settings','Settings', ic.gear],
 ];
 
-function themePref(){ return localStorage.getItem('coachpro-theme') || ''; }
+function themePref(){ return store.get('coachpro-theme') || ''; }
 function applyTheme(t){
   if (t) document.documentElement.setAttribute('data-theme', t);
   else document.documentElement.removeAttribute('data-theme');
-  if (t) localStorage.setItem('coachpro-theme', t); else localStorage.removeItem('coachpro-theme');
+  if (t) store.set('coachpro-theme', t); else store.del('coachpro-theme');
   const b = $('#themeBtn'); if (b) b.innerHTML = curDark() ? ic.sun() : ic.moon();
 }
 function curDark(){
@@ -886,14 +895,14 @@ function openStudent(id){
   w.querySelector('[data-edit]').onclick=()=>{close();studentForm(s);};
   w.querySelector('[data-newpkg]').onclick=()=>{close();packageForm(null,s.id);};
   w.querySelector('[data-newses]').onclick=()=>{close();sessionForm(null,s.id);};
-  w.querySelector('[data-del]').onclick=()=>{
-    if(!confirm(`Delete ${s.name} and all their sessions, packages and payments?`)) return;
+  w.querySelector('[data-del]').onclick=()=>confirmDlg(
+    `Delete ${s.name} and all their sessions, packages and payments?`,()=>{
     db.students=db.students.filter(x=>x.id!==id);
     db.sessions=db.sessions.filter(x=>x.studentId!==id);
     db.packages=db.packages.filter(x=>x.studentId!==id);
     db.payments=db.payments.filter(x=>x.studentId!==id);
     saveDB();close();toast('Student deleted');renderPage();
-  };
+  });
 }
 
 /* ---------- Sessions ---------- */
@@ -940,9 +949,8 @@ function pSessions(v){
   $$('[data-done]',v).forEach(b=>b.onclick=()=>setSes(b.dataset.done,'Completed'));
   $$('[data-nosh]',v).forEach(b=>b.onclick=()=>setSes(b.dataset.nosh,'No-show'));
   $$('[data-editses]',v).forEach(b=>b.onclick=()=>sessionForm(db.sessions.find(x=>x.id===b.dataset.editses)));
-  $$('[data-delses]',v).forEach(b=>b.onclick=()=>{
-    if(!confirm('Delete this session?'))return;
-    db.sessions=db.sessions.filter(x=>x.id!==b.dataset.delses);saveDB();toast('Session deleted');renderPage();});
+  $$('[data-delses]',v).forEach(b=>b.onclick=()=>confirmDlg('Delete this session?',()=>{
+    db.sessions=db.sessions.filter(x=>x.id!==b.dataset.delses);saveDB();toast('Session deleted');renderPage();}));
 }
 function setSes(id,status){ const s=db.sessions.find(x=>x.id===id); if(s){s.status=status;saveDB();toast('Marked '+status);renderPage();} }
 
@@ -985,9 +993,8 @@ function pPackages(v){
   </div>`;
   $$('[data-extend]',v).forEach(b=>b.onclick=()=>extendForm(b.dataset.extend));
   $$('[data-editpkg]',v).forEach(b=>b.onclick=()=>packageForm(db.packages.find(p=>p.id===b.dataset.editpkg)));
-  $$('[data-delpkg]',v).forEach(b=>b.onclick=()=>{
-    if(!confirm('Delete this package? Sessions stay on record.'))return;
-    db.packages=db.packages.filter(p=>p.id!==b.dataset.delpkg);saveDB();toast('Package deleted');rerender();});
+  $$('[data-delpkg]',v).forEach(b=>b.onclick=()=>confirmDlg('Delete this package? Sessions stay on record.',()=>{
+    db.packages=db.packages.filter(p=>p.id!==b.dataset.delpkg);saveDB();toast('Package deleted');rerender();}));
 }
 
 /* ---------- Attendance ---------- */
@@ -1060,9 +1067,8 @@ function pPayments(v){
       :`<tr><td colspan="6"><div class="empty"><b>No payments in ${monthFull(m)}</b></div></td></tr>`}</tbody>
   </table></div>`;
   $('#payMonth').onchange=e=>{state.payMonth=e.target.value;renderPage();};
-  $$('[data-delpay]',v).forEach(b=>b.onclick=()=>{
-    if(!confirm('Delete this payment record?'))return;
-    db.payments=db.payments.filter(p=>p.id!==b.dataset.delpay);saveDB();toast('Payment deleted');renderPage();});
+  $$('[data-delpay]',v).forEach(b=>b.onclick=()=>confirmDlg('Delete this payment record?',()=>{
+    db.payments=db.payments.filter(p=>p.id!==b.dataset.delpay);saveDB();toast('Payment deleted');renderPage();}));
 }
 
 /* ---------- Reports ---------- */
@@ -1191,12 +1197,10 @@ function pSettings(v){
     s.commission=Math.min(100,Math.max(0,+fd.get('commission')||0));
     saveDB();toast('Settings saved');rerender();};
   $$('[data-theme-set]',v).forEach(b=>b.onclick=()=>applyTheme(b.dataset.themeSet));
-  $('#resetDemo').onclick=()=>{
-    if(!confirm('Replace everything with fresh demo data?'))return;
-    db=seedDB();saveDB();toast('Demo data restored');rerender();};
-  $('#wipeAll').onclick=()=>{
-    if(!confirm('Delete ALL students, sessions, packages and payments? This cannot be undone.'))return;
-    db.students=[];db.sessions=[];db.packages=[];db.payments=[];saveDB();toast('All data cleared');rerender();};
+  $('#resetDemo').onclick=()=>confirmDlg('Replace everything with fresh demo data?',()=>{
+    db=seedDB();saveDB();toast('Demo data restored');rerender();},'Reset');
+  $('#wipeAll').onclick=()=>confirmDlg('Delete ALL students, sessions, packages and payments? This cannot be undone.',()=>{
+    db.students=[];db.sessions=[];db.packages=[];db.payments=[];saveDB();toast('All data cleared');rerender();},'Clear all');
 }
 
 /* ============================================================
@@ -1220,6 +1224,25 @@ function modal(title, formHTML, onSubmit, submitLabel='Save'){
   };
   const first=w.querySelector('input,select,textarea'); if(first)first.focus();
 }
+/* native confirm() is blocked in sandboxed iframes, so ship our own */
+function confirmDlg(msg, onYes, yesLabel='Delete'){
+  const w=document.createElement('div');
+  w.className='modal-wrap open';
+  w.innerHTML=`<div class="scrim"></div><div class="modal" role="alertdialog" aria-label="Confirm" style="width:min(400px,100%)">
+    <div class="modal-head"><h2>Are you sure?</h2><button class="icon-btn" data-close aria-label="Close">${ic.x()}</button></div>
+    <p style="margin:0;padding:12px 22px 0;color:var(--ink-2);font-size:13.5px">${esc(msg)}</p>
+    <div class="modal-foot" style="padding:18px 22px 22px">
+      <button class="btn" data-close>Cancel</button>
+      <button class="btn ${yesLabel==='Delete'||yesLabel.startsWith('Clear')?'danger':'primary'}" data-yes>${esc(yesLabel)}</button></div></div>`;
+  document.body.appendChild(w);
+  const close=()=>w.remove();
+  $$('[data-close]',w).forEach(b=>b.onclick=close);
+  w.querySelector('.scrim').onclick=close;
+  const yes=w.querySelector('[data-yes]');
+  yes.onclick=()=>{close();onYes();};
+  yes.focus();
+}
+
 const opt=(list,sel)=>list.map(x=>`<option value="${esc(x)}" ${x===sel?'selected':''}>${esc(x)}</option>`).join('');
 const stuOpts=sel=>db.students.filter(s=>s.status==='Active'||s.id===sel).map(s=>`<option value="${s.id}" ${s.id===sel?'selected':''}>${esc(s.name)}</option>`).join('');
 
@@ -1363,9 +1386,16 @@ function toast(msg,kind){
 }
 
 /* ---------- boot ---------- */
-loadDB();
-applyTheme(themePref());
-shell();
+try{
+  loadDB();
+  applyTheme(themePref());
+  shell();
+}catch(err){
+  document.getElementById('app').innerHTML =
+    '<div style="max-width:480px;margin:80px auto;padding:24px;font-family:system-ui;text-align:center">'+
+    '<h2 style="margin:0 0 8px">CoachPro Elite could not start</h2>'+
+    '<p style="color:#888">Reload the page to try again. Details: '+esc(err && err.message || err)+'</p></div>';
+}
 </script>
 </body>
 </html>
